@@ -12,7 +12,7 @@
                 "moment-hijri": "^2.1.2",
                 "moment": "^2.29.4",
 			    "@google/generative-ai": "^0.21.0",
-			    "fca-project-orion": "latest",
+			    "ws3-fca": "^3.4.2",
                 "@distube/ytdl-core": "^4.13.3",
                 "axios": "^1.6.0",
                 "bcrypt": "^5.0.1",
