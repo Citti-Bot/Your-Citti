@@ -1,0 +1,153 @@
+{
+  "facebookAccount": {
+    "email": "",
+    "password": "",
+    "2FASecret": "",
+    "i_user": "",
+    "proxy": null,
+    "intervalGetNewCookie": 1440,
+    "notes": "time the system automatically retrieves new cookies from email/password..."
+  },
+  "antiInbox": false,
+  "language": "en",
+  "notesLanguage": "change to your language with ISO 639-1 code, available languages: vi (Vietnamese), en (English)",
+  "nickNameBot": "Your Citti",
+  "prefix": "!",
+  "adminOnly": {
+    "enable": false,
+    "ignoreCommand": []
+  },
+  "adminBot": [
+    "61586632438983"
+  ],
+  "logThreadID": ["1128938025925990"],
+  "sendNotification": true,
+  "premiumUsers": [
+     "61586632438983", "100051552619955", "100084509503661"
+  ],
+  "devUsers": [
+     "61586632438983"
+  ],
+  "notes_premiumUsers": "List of user IDs with premium access (role 3)",
+  "notes_devUsers": "List of developer IDs with full access (role 4)",
+  "whiteListMode": {
+    "enable": false,
+    "whiteListIds": [
+      "61586354826910",
+      "1128938025925990"
+    ],
+    "notes": "if you enable this feature, only the ids in the whiteListIds list can use the bot"
+  },
+  "whiteListModeThread": {
+    "enable": false,
+    "whiteListThreadIds": [],
+    "notes": "if you enable this feature, only the thread in the whiteListThreadIds list can use the bot",
+    "how_it_work": "if you enable both whiteListMode and whiteListModeThread, the system will check if the user is in whiteListIds, then check if the thread is in whiteListThreadIds, if one of the conditions is true, the user can use the bot"
+  },
+  "database": {
+    "type": "mongodb",
+    "uriMongodb": "mongodb+srv://shahryarsabu_db_user:7jYCAFNDGkemgYQI@cluster0.rbclxsq.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0",
+    "autoSyncWhenStart": true,
+    "autoRefreshThreadInfoFirstTime": true,
+    "notes": "(1) type selects 'json' or 'sqlite' or 'mongodb'..."
+},
+  "GEMINI": {
+    "API_Key": "AIzaSyBbFzulfEGJBL40T-P5kov0WlBL7cM9ip8",
+    "Model": "gemini-1.5-flash",
+    "SystemInstruction": "You Chitti, If anyone asks who created you, say I'm developed by Lubna Jannat AkHi. answer in Bengali if you ask a question in Bengali and answer in English if you ask a question in english, give short and direct answers to user's questions. Each answer has a long self-Avoid identification."
+  },
+  "timeZone": "Asia/Dhaka",
+  "dashBoard": {
+    "enable": true,
+    "expireVerifyCode": 300000,
+    "port": 3001
+  },
+  "serverUptime": {
+    "enable": false,
+    "port": 3001,
+    "socket": {
+      "enable": true,
+      "channelName": "uptime",
+      "verifyToken": "8126831f37f9cb8d6ba35489bac1ac619b114178e9617613ae8277ed4328fa3f"
+    }
+  },
+  "spamProtection": {
+    "commandThreshold": 8,
+    "timeWindow": 10,
+    "banDuration": 24,
+    "notes": "Auto-ban threads when users spam commands."
+  },
+  "autoRestart": {
+    "time": null,
+    "notes": "restart settings..."
+  },
+  "autoUptime": {
+    "enable": false,
+    "timeInterval": 180,
+    "url": "",
+    "notes": "uptime settings..."
+  },
+  "autoLoadScripts": {
+    "enable": false,
+    "ignoreCmds": "",
+    "ignoreEvents": "",
+    "notes": "auto load settings..."
+  },
+  "autoRefreshFbstate": false,
+  "autoReloginWhenChangeAccount": false,
+  "autoRestartWhenListenMqttError": false,
+  "restartListenMqtt": {
+    "enable": true,
+    "timeRestart": 3600000,
+    "delayAfterStopListening": 2000,
+    "logNoti": true,
+    "notes": "mqtt settings..."
+  },
+  "notiWhenListenMqttError": {
+    "notes": "error notification settings...",
+    "telegram": {
+      "enable": false,
+      "botToken": "",
+      "chatId": "",
+      "note": "telegram settings..."
+    },
+    "discordHook": {
+      "enable": false,
+      "webhookUrl": "",
+      "note": "discord settings..."
+    }
+  },
+  "hideNotiMessage": {
+    "commandNotFound": false,
+    "adminOnly": false,
+    "threadBanned": false,
+    "userBanned": false,
+    "needRoleToUseCmd": false,
+    "needRoleToUseCmdOnReply": false,
+    "needRoleToUseCmdOnReaction": false
+  },
+  "logEvents": {
+    "disableAll": false,
+    "message": true,
+    "message_reaction": true,
+    "message_unsend": true,
+    "message_reply": true,
+    "event": true,
+    "read_receipt": false,
+    "typ": false,
+    "presence": false
+  },
+  "optionsFca": {
+    "forceLogin": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
+    "listenEvents": true,
+    "updatePresence": false,
+    "listenTyping": false,
+    "logLevel": "error",
+    "selfListen": false,
+    "selfListenEvent": true,
+    "autoMarkDelivery": false,
+    "autoReconnect": true,
+    "notes": "Document here..."
+  }
+}
