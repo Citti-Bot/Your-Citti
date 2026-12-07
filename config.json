@@ -5,7 +5,7 @@
     "2FASecret": "",
     "i_user": "",
     "proxy": null,
-    "intervalGetNewCookie": 1440,
+    "intervalGetNewCookie": 0,
     "notes": "time the system automatically retrieves new cookies from email/password..."
   },
   "antiInbox": false,
