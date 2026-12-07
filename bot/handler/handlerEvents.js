@@ -923,14 +923,15 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                 async function typ() {
                         //Yourcode is here
                 }
-                                // —————— GLOBAL MENTION FIX —————— //
-                if (event.body && event.body.includes("@") && Object.keys(event.mentions || {}).length === 0) {
+                        
+                                                // —————— GLOBAL MENTION FIX —————— //
+                if (event.body && event.body.startsWith(prefix) && event.body.includes("@") && Object.keys(event.mentions || {}).length === 0) {
                     try {
                         const threadInfo = await api.getThreadInfo(threadID);
-                        const participantIDs = threadInfo.participantIDs;
+                        const participantIDs = threadInfo.participantIDs || [];
                         for (let id of participantIDs) {
-                            const name = (await usersData.getName(id)).toLowerCase();
-                            if (event.body.toLowerCase().includes(name)) {
+                            const name = (await usersData.getName(id) || "").toLowerCase();
+                            if (name && event.body.toLowerCase().includes(name)) {
                                 event.mentions = event.mentions || {};
                                 event.mentions[id] = name;
                             }
@@ -943,6 +944,7 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                     event.mentions[event.messageReply.senderID] = event.body;
                 }
                 // ———————————————————————————————— //
+                
                 
 
                 return {
