@@ -3,7 +3,7 @@ module.exports = {
     name: "authority",
     aliases: ["auth", "admins", "authlist"],
     version: "1.4",
-    author: "AkHi",
+    author: "Nawab",
     countDown: 5,
     role: 0,
     shortDescription: "View bot authority list",
