@@ -306,6 +306,15 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
                         // —————————————— CHECK USE BOT —————————————— //
                         if (!body || !body.startsWith(prefix))
                                 return;
+                                                // —————————— CHECK DND (GROUP / WHOLE SYSTEM) —————————— //
+                        const senderStr = String(senderID || "");
+                        const adminBot = (config.adminBot || []).map(String);
+                        const devUsers = (config.devUsers || []).map(String);
+                        const isOwnerOrAdmin = adminBot.includes(senderStr) || devUsers.includes(senderStr);
+
+                        if (!isOwnerOrAdmin && (global.client?.sysDndActive || global.client?.groupDndMap?.[String(threadID)]))
+                                return;
+                        
 
                         // —————————— CHECK SPAM BANNED THREAD —————————— //
                         if (isGroup) {
