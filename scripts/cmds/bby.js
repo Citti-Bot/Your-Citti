@@ -36,7 +36,7 @@ module.exports.onStart = async ({ api, event, args, usersData }) => {
     
     // Special ID Check Logic Fix
     let displayName = userData?.name || "User";
-    if (uid == "61586632438983") displayName = "Sir";
+    if (uid == "61586632438983") displayName = "Boss";
     else if (uid == "61586354826910") displayName = "Ma'am";
 
     try {
@@ -44,7 +44,7 @@ module.exports.onStart = async ({ api, event, args, usersData }) => {
             const ran = [
                 `Yes ${displayName}, I'm here! ${getEmoji()}`,
                 `${displayName}, Ki hoiche ${getEmoji()}`,
-                `Ki somossa ${displayName} ${getEmoji()}`,
+                `${displayName}, Kivabe Help korte pari apnk? ${getEmoji()}`,
                 `Yes dear ${displayName}, I'm listening... ${getEmoji()}`, 
                 `Bolo ${displayName}, ki bolte chao? ${getEmoji()}`
             ];
