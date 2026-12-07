@@ -696,8 +696,6 @@ async function startBot(loginWithEmail) {
                         if (error) {
                                 log.err("LOGIN FACEBOOK", getText('login', 'loginError'), error);
                                 global.statusAccountBot = 'can\'t login';
-                                if (facebookAccount.email && facebookAccount.password) {
-                                        return startBot(true);
                                 }
                                 // —————————— CHECK DASHBOARD —————————— //
                                 if (global.GoatBot.config.dashBoard?.enable == true) {
