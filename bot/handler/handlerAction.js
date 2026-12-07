@@ -1,6 +1,11 @@
 const createFuncMessage = global.utils.message;
 const handlerCheckDB = require("./handlerCheckData.js");
 
+const delay = (minMs = 5000, maxMs = 7000) =>
+	new Promise((resolve) =>
+		setTimeout(resolve, Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs)
+	);
+
 module.exports = (api, threadModel, userModel, dashBoardModel, globalModel, usersData, threadsData, dashBoardData, globalData) => {
 	const handlerEvents = require(process.env.NODE_ENV == 'development' ? "./handlerEvents.dev.js" : "./handlerEvents.js")(api, threadModel, userModel, dashBoardModel, globalModel, usersData, threadsData, dashBoardData, globalData);
 
@@ -28,6 +33,9 @@ module.exports = (api, threadModel, userModel, dashBoardModel, globalModel, user
 			(event.senderID || event.userID || event.isGroup == false)
 		)
 			return;
+
+		// কমপক্ষে ৫ সেকেন্ড ডিলে
+		await delay(5000, 7000);
 
 		const message = createFuncMessage(api, event);
 
