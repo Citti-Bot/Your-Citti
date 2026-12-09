@@ -12,7 +12,7 @@
       }
     },
     "notification": {
-      "delayPerGroup": 250
+      "delayPerGroup": 3000
     },
     "rank": {
       "deltaNext": 5
