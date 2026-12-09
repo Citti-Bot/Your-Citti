@@ -314,6 +314,12 @@ module.exports = function (api, threadModel, userModel, dashBoardModel, globalMo
 
                         if (!isOwnerOrAdmin && (global.client?.sysDndActive || global.client?.groupDndMap?.[String(threadID)]))
                                 return;
+
+                                                // —————————— CHECK FLOOD GUARD LOCK —————————— //
+                        const floodLockUntil = global.client?.floodGuardState?.lockedUsers?.[`${String(threadID)}_${senderStr}`];
+                        if (!isOwnerOrAdmin && floodLockUntil && floodLockUntil > Date.now())
+                                return;
+                        
                         
 
                         // —————————— CHECK SPAM BANNED THREAD —————————— //
