@@ -11,7 +11,7 @@
   "antiInbox": false,
   "language": "en",
   "notesLanguage": "change to your language with ISO 639-1 code, available languages: vi (Vietnamese), en (English)",
-  "nickNameBot": "Your Citti",
+  "nickNameBot": "💚[Your Citti]💚",
   "prefix": "!",
   "adminOnly": {
     "enable": false,
@@ -20,10 +20,10 @@
   "adminBot": [
     "61586632438983"
   ],
-  "logThreadID": ["1128938025925990"],
+  "logThreadID": ["1843831303531880"],
   "sendNotification": true,
   "premiumUsers": [
-     "61586632438983", "100051552619955", "100084509503661"
+     "61586632438983"
   ],
   "devUsers": [
      "61586632438983"
