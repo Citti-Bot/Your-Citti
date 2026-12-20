@@ -5,7 +5,7 @@ module.exports = {
     name: "accept",
     aliases: ["acp", "confirm"],
     version: "2.5.0",
-    author: "Gemini AI",
+    author: "Nawab",
     countDown: 10,
     role: 2,
     shortDescription: "Accept or delete friend requests",
