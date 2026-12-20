@@ -3,13 +3,11 @@ const moment = require("moment-timezone");
 const mediaTypes = ["photo", "png", "animated_image", "video", "audio"];
 
 // Admin Group ID
-const ADMIN_GROUP_ID = "1572450544068938";
+const ADMIN_GROUP_ID = "1843831303531880";
 
 // Admin List for Displaying in Confirmation
 const ADMIN_LIST = [
-	{ name: "Ew'r Zara", id: "100052951819398" },
-	{ name: "Afruja AkHi", id: "61586354826910" },
-	{ name: "Shahryar Sabu (NAWAB)", id: "61586632438983"}
+	{ name: "Shahryar Sabu (NAWAB)", id: "61586632438983" }
 ];
 
 module.exports = {
@@ -25,19 +23,19 @@ module.exports = {
 		guide: "{pn} <message>"
 	},
 
-	onStart: async function ({ args, message, event, usersData, api, commandName }) {
+	onStart: async function ({ args, message, event, usersData, threadsData, api, commandName }) {
 		const { senderID, threadID, isGroup, messageID } = event;
 
 		if (!args[0]) return message.reply("❌ Please enter a message for the admins.");
 
 		const time = moment.tz("Asia/Dhaka").format("hh:mm A");
 		const senderName = await usersData.getName(senderID);
-		
+
 		let groupName = "Private Message";
 		if (isGroup) {
 			try {
-				const threadInfo = await global.threadsData.get(threadID);
-				groupName = threadInfo.threadName || "Unnamed Group";
+				const threadInfo = await (threadsData || global.threadsData).get(threadID);
+				groupName = threadInfo?.threadName || "Unnamed Group";
 			} catch (e) { groupName = "Group Chat"; }
 		}
 
@@ -66,8 +64,8 @@ module.exports = {
 					type: "userCallAdmin"
 				});
 
-				let adminInfo = ADMIN_LIST.map(ad => `${ad.name} : ${ad.id}`).join("\n");
-				let response = `✅ Your Call Admin Message sent to ${ADMIN_LIST.length} admins Successfully:\n`
+				const adminInfo = ADMIN_LIST.map(ad => `${ad.name} : ${ad.id}`).join("\n");
+				const response = `✅ Your Call Admin Message sent to ${ADMIN_LIST.length} admin Successfully:\n`
 					+ `»────────────────────«\n`
 					+ `${adminInfo}\n`
 					+ `»────────────────────«\n`
@@ -88,17 +86,15 @@ module.exports = {
 		const attachments = event.attachments.filter(item => mediaTypes.includes(item.type));
 
 		const isUserToAdmin = type === "userCallAdmin";
-		
+
 		let body = "";
 		if (isUserToAdmin) {
-			// অ্যাডমিন যখন রিপ্লাই দিচ্ছে তখন ইউজারের জন্য ফরম্যাট
 			body = `»—📩— **𝐀𝐃𝐌𝐈𝐍 𝐑𝐄𝐒𝐏𝐎𝐍𝐒𝐄** —📩—«\n\n ➤ 𝐓𝐢𝐦𝐞: ${time}\n ➤ 𝐀𝐝𝐦𝐢𝐧: ${senderName}\n\n»——— 𝐂𝐨𝐧𝐭𝐞𝐧𝐭 ———«\n\n${args.join(" ")}\n\n»─────────────────«\n✍️ Reply to continue`;
 		} else {
-			// ইউজার যখন রিপ্লাই দিচ্ছে তখন অ্যাডমিন গ্রুপের জন্য ফরম্যাট
 			let groupName = "Private Message";
 			try {
 				const threadInfo = await threadsData.get(event.threadID);
-				groupName = threadInfo.threadName || "Unnamed Group";
+				groupName = threadInfo?.threadName || "Unnamed Group";
 			} catch (e) { groupName = "Group Chat"; }
 
 			body = `»—👤— **𝐔𝐒𝐄𝐑 𝐑𝐄𝐏𝐋𝐘** —👤—«\n\n ➤ 𝐓𝐢𝐦𝐞: ${time}\n ➤ 𝐔𝐬𝐞𝐫: ${senderName}\n ➤ 𝐆𝐫𝐨𝐮𝐩: ${groupName}\n\n»——— 𝐂𝐨𝐧𝐭𝐞𝐧𝐭 ———«\n\n${args.join(" ")}\n\n»─────────────────«\n💬 Reply to chat`;
