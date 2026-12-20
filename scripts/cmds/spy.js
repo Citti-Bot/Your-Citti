@@ -17,9 +17,11 @@ module.exports = {
 
     let uid;
     if (args[0] && /^\d+$/.test(args[0])) uid = args[0];
-    else if (type === "message_reply") uid = messageReply.senderID;
-    else if (Object.keys(mentions).length > 0) uid = Object.keys(mentions)[0];
+    else if (type === "message_reply" && messageReply?.senderID) uid = messageReply.senderID;
+    else if (mentions && Object.keys(mentions).length > 0) uid = Object.keys(mentions)[0];
     else uid = senderID;
+
+    uid = String(uid);
 
     // --- আপনার API URL ---
     const nawabApiUrl = `https://nawab-api-wygb.onrender.com/api/bby`;
@@ -27,13 +29,14 @@ module.exports = {
     try {
       const [userInfo, userData, allUser] = await Promise.all([
         api.getUserInfo(uid).catch(() => ({ [uid]: {} })),
-        usersData.get(uid),
-        usersData.getAll()
+        usersData.get(uid).catch(() => ({})),
+        usersData.getAll().catch(() => [])
       ]);
 
-      const user = userInfo[uid] || {};
+      const user = (userInfo && userInfo[uid]) || {};
       const uData = userData || {};
-      
+      const displayName = user.name || uData.name || "Unknown";
+
       // জেন্ডার ডিটেকশন ফিক্স
       let genderText = "UNKNOWN";
       if (user.gender === 1 || user.gender === "female") genderText = "FEMALE";
@@ -44,37 +47,39 @@ module.exports = {
       let userTeachs = 0;
 
       try {
-        // টোটাল টিচ কাউন্ট ফেচ
-        const totalRes = await axios.get(`${nawabApiUrl}/total`);
-        totalTeachs = totalRes.data.total_commands || 0;
+        const [totalRes, listRes] = await Promise.all([
+          axios.get(`${nawabApiUrl}/total`, { timeout: 8000 }),
+          axios.get(`${nawabApiUrl}/list`, { timeout: 8000 })
+        ]);
 
-        // ইউজারের টিচ কাউন্ট ফেচ (list এন্ডপয়েন্ট থেকে)
-        const listRes = await axios.get(`${nawabApiUrl}/list`);
-        const teachers = listRes.data.teachers || [];
-        
-        // ইউজারের নাম দিয়ে ডাটাবেজে খোঁজা হচ্ছে
-        const teacherStats = teachers.find(t => 
-            t.teacher_name.toLowerCase() === user.name.toLowerCase()
-        );
-        userTeachs = teacherStats ? teacherStats.teach_count : 0;
-      } catch (e) { 
-        console.log("Nawab API Fetch Failed: " + e.message); 
+        totalTeachs = totalRes?.data?.total_commands || 0;
+        const teachers = Array.isArray(listRes?.data?.teachers) ? listRes.data.teachers : [];
+
+        if (displayName !== "Unknown") {
+          const teacherStats = teachers.find(
+            (t) => typeof t?.teacher_name === "string" && t.teacher_name.toLowerCase() === displayName.toLowerCase()
+          );
+          userTeachs = teacherStats ? (teacherStats.teach_count || 0) : 0;
+        }
+      } catch (e) {
+        console.log("Nawab API Fetch Failed: " + (e?.message || e));
       }
 
       // র‍্যাঙ্ক ক্যালকুলেশন
-      const rank = allUser
-        .sort((a, b) => (Number(b.exp) || 0) - (Number(a.exp) || 0))
-        .findIndex(u => String(u.userID) === String(uid)) + 1;
+      const userList = Array.isArray(allUser) ? allUser : [];
+      const sortedUsers = [...userList].sort((a, b) => (Number(b?.exp) || 0) - (Number(a?.exp) || 0));
+      const rankIndex = sortedUsers.findIndex((u) => String(u?.userID) === uid);
+      const rank = rankIndex >= 0 ? rankIndex + 1 : "N/A";
 
       const d = uData.data || {};
       const infoText = `╭───[ 𝗨𝗦𝗘𝗥 𝗜𝗡𝗙𝗢 ]
-├‣ 𝙽𝙰𝙼𝙴: ${user.name || "Unknown"}
+├‣ 𝙽𝙰𝙼𝙴: ${displayName}
 ├‣ 𝙶𝙴𝙽𝙳𝙴𝚁: ${genderText}
 ├‣ 𝙽𝙸𝙲𝙺𝙽𝙰𝙼𝙴: ${(user.alternateName || "NONE").toUpperCase()}
-├‣ 𝚁𝙰𝙽𝙺: #${rank}/${allUser.length}
+├‣ 𝚁𝙰𝙽𝙺: ${rank === "N/A" ? "N/A" : `#${rank}/${userList.length}`}
 ├‣ 𝚅𝙸𝙿 𝚄𝚂𝙴𝚁: ${uData.isVip ? "𝚈𝙴𝚂✅" : "𝙽𝙾❎"}
 ├‣ 𝚃𝙴𝙰𝙲𝙷: ${userTeachs} / ${totalTeachs}
-╰‣ 𝙼𝙾𝙽𝙴𝚈: $${formatMoney(uData.money || 0)}
+╰‣ 𝙼𝙾𝙽𝙴𝚈: $${formatMoney(Number(uData.money) || 0)}
 
 ╭───[ 𝙶𝙰𝙼𝙴 𝚂𝚃𝙰𝚃𝚂 ]
 ├‣ 𝙲𝙾𝙸𝙽𝙵𝙻𝙸𝙿 𝚆𝙸𝙽𝚂: ${d.coinflipStats?.totalWins || 0}
@@ -88,18 +93,22 @@ module.exports = {
       let attachment;
       try {
         const avatarUrl = `https://graph.facebook.com/${uid}/picture?height=1500&width=1500&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
-        attachment = (await axios.get(avatarUrl, { responseType: "stream" })).data;
-      } catch (e) { attachment = null; }
+        const res = await axios.get(avatarUrl, { responseType: "stream", timeout: 10000 });
+        attachment = res.data;
+      } catch (e) {
+        attachment = undefined;
+      }
 
-      return api.sendMessage({ body: infoText, attachment }, threadID, messageID);
-
+      const msgPayload = attachment ? { body: infoText, attachment } : { body: infoText };
+      return api.sendMessage(msgPayload, threadID, messageID);
     } catch (err) {
-      return api.sendMessage(`❌ Error: ${err.message}`, threadID, messageID);
+      return api.sendMessage(`❌ Error: ${err?.message || err}`, threadID, messageID);
     }
   }
 };
 
 function formatMoney(n) {
+  n = Number(n) || 0;
   if (n < 1000) return n;
   const units = ["K", "M", "B", "T"];
   let i = -1;
