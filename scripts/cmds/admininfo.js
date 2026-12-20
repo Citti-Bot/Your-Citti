@@ -54,7 +54,8 @@ module.exports = {
 ├‣ Birthday: 30 May
 ├‣ Nickname: Nawab
 ├‣ Status: Single
-├‣ Profession: Electrician
+├‣ Profession: Business 
+├‣ Business name: Nawab Rent a Car
 ├‣ Study: H.S.C (2021)
 ├‣ Institute: Bepza Public school & college
 ├‣ Lives in: Dhaka, Bangladesh.
