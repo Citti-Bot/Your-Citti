@@ -6,7 +6,7 @@ module.exports = {
     aliases: ["whoishe", "whoisshe", "whoami"],
     version: "3.0.0",
     role: 2,
-    author: "AkHi / Nawab",
+    author: "Nawab",
     Description: "Combined stats with Nawab API",
     category: "information",
     countDown: 5,
@@ -22,7 +22,7 @@ module.exports = {
     else uid = senderID;
 
     // --- আপনার API URL ---
-    const nawabApiUrl = `https://nawab-api.onrender.com/api/bby`;
+    const nawabApiUrl = `https://nawab-api-wygb.onrender.com/api/bby`;
 
     try {
       const [userInfo, userData, allUser] = await Promise.all([
