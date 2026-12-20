@@ -1,12 +1,12 @@
 const axios = require("axios");
-const fs = require("fs-extra");
+const fs = require("fs");
 const path = require("path");
 
 module.exports = {
 	config: {
 		name: "ig",
 		aliases: ["insta", "instagram", "igdl"],
-		version: "1.0.0",
+		version: "1.0.1",
 		author: "Nawab",
 		countDown: 5,
 		role: 0,
@@ -17,28 +17,24 @@ module.exports = {
 		}
 	},
 
-	onStart: async function ({ args, message, event, api }) {
+	onStart: async function ({ args, event, api }) {
 		const threadID = String(event.threadID);
-		const sendText = async (text) => {
-			if (message && typeof message.reply === "function") {
-				return message.reply(text);
-			}
-			return new Promise((resolve) => {
-				api.sendMessage(text, threadID, (err, info) => resolve(err ? null : info));
-			});
-		};
 
-		const sendMedia = async (payload) => {
-			if (message && typeof message.reply === "function") {
-				return message.reply(payload);
-			}
-			return new Promise((resolve, reject) => {
-				api.sendMessage(payload, threadID, (err, info) => {
-					if (err) return reject(err);
-					resolve(info);
+		const sendText = (text) =>
+			new Promise((resolve) => {
+				api.sendMessage(String(text), threadID, (err, info) => {
+					if (err) console.error("[ig sendText err]:", err?.message || err);
+					resolve(info || null);
 				});
 			});
-		};
+
+		const sendMedia = (payload) =>
+			new Promise((resolve, reject) => {
+				api.sendMessage(payload, threadID, (err, info) => {
+					if (err) return reject(err);
+					resolve(info || null);
+				});
+			});
 
 		if (!args.length) {
 			return sendText(
@@ -49,15 +45,13 @@ module.exports = {
 		}
 
 		const cacheDir = path.join(__dirname, "cache");
-		await fs.ensureDir(cacheDir);
+		await fs.promises.mkdir(cacheDir, { recursive: true });
 		const tempFiles = [];
 
 		try {
 			const isProfileMode = args[0].toLowerCase() === "pp";
 
-			// =========================================
-			// ১. প্রোফাইল পিকচার মোড (!ig pp <url/username>)
-			// =========================================
+			// ১. প্রোফাইল পিকচার মোড
 			if (isProfileMode) {
 				const rawInput = (args[1] || "").trim();
 				if (!rawInput) {
@@ -74,7 +68,7 @@ module.exports = {
 				const profile = await fetchInstagramProfile(username);
 				if (!profile?.picUrl) {
 					return sendText(
-						`❌ @${username}-এর প্রোফাইল পিকচার আনা যায়নি। অ্যাকাউন্টটি না-ও থাকতে পারে বা Instagram এই IP থেকে ডেটা ব্লক করেছে।`
+						`❌ @${username}-এর প্রোফাইল পিকচার আনা যায়নি। অ্যাকাউন্ট প্রাইভেট হতে পারে বা সার্ভার IP ব্লকড।`
 					);
 				}
 
@@ -83,7 +77,7 @@ module.exports = {
 				tempFiles.push(filePath);
 
 				const captionLines = [
-					`📸 Instagram Profile`,
+					"📸 Instagram Profile",
 					`👤 Name: ${profile.fullName || username}`,
 					`🔗 Username: @${username}`
 				];
@@ -99,11 +93,9 @@ module.exports = {
 				});
 			}
 
-			// =========================================
-			// ২. পোস্ট / রিল / ভিডিও / ছবি মোড (!ig <url>)
-			// =========================================
+			// ২. পোস্ট / রিল / ভিডিও / ছবি মোড
 			const url = args[0].trim();
-			if (!/^https?:\/\/(www\.)?instagram\.com\/.+/i.test(url)) {
+			if (!/^https?:\/\/(www\.|m\.)?instagram\.com\/.+/i.test(url)) {
 				return sendText(
 					"❌ সঠিক Instagram লিংক দিন।\n" +
 					"• প্রোফাইল: !ig pp <username বা url>\n" +
@@ -116,12 +108,11 @@ module.exports = {
 			const mediaList = await fetchInstagramMedia(url);
 			if (!mediaList.length) {
 				return sendText(
-					"❌ পোস্ট/ভিডিও ডাউনলোড করা যায়নি। লিংকটি প্রাইভেট, ডিলিটেড বা Instagram রেট-লিমিট করে থাকতে পারে।"
+					"❌ পোস্ট/ভিডিও ডাউনলোড করা যায়নি। লিংকটি প্রাইভেট, ডিলিটেড বা সার্ভার থেকে ব্লকড হতে পারে।"
 				);
 			}
 
 			const attachments = [];
-			// Messenger-এ একবারে সর্বোচ্চ 10টি ফাইল পাঠানো নিরাপদ
 			for (let i = 0; i < Math.min(mediaList.length, 10); i++) {
 				const item = mediaList[i];
 				const ext = item.type === "video" ? "mp4" : "jpg";
@@ -145,13 +136,11 @@ module.exports = {
 			return sendText(`❌ Error: ${err?.message || "কিছু একটা সমস্যা হয়েছে।"}`);
 		} finally {
 			for (const f of tempFiles) {
-				await fs.remove(f).catch(() => {});
+				await fs.promises.unlink(f).catch(() => {});
 			}
 		}
 	}
 };
-
-// ---------------- Helper Functions ----------------
 
 function extractIgUsername(input) {
 	const cleaned = input.trim().replace(/^@/, "");
@@ -160,7 +149,7 @@ function extractIgUsername(input) {
 			const parsed = new URL(cleaned);
 			const parts = parsed.pathname.split("/").filter(Boolean);
 			if (!parts.length) return null;
-			const reserved = new Set(["p", "reel", "reels", "tv", "stories", "explore", "accounts"]);
+			const reserved = new Set(["p", "reel", "reels", "tv", "stories", "explore", "accounts", "share"]);
 			if (reserved.has(parts[0].toLowerCase())) return null;
 			return parts[0].replace(/[^a-zA-Z0-9._]/g, "");
 		} catch (_) {
@@ -177,7 +166,6 @@ async function fetchInstagramProfile(username) {
 		"x-ig-app-id": "936619743392459"
 	};
 
-	// মেথড ১: Instagram web_profile_info
 	try {
 		const res = await axios.get(
 			`https://www.instagram.com/api/v1/users/web_profile_info/?username=${encodeURIComponent(username)}`,
@@ -197,7 +185,6 @@ async function fetchInstagramProfile(username) {
 		}
 	} catch (_) {}
 
-	// মেথড ২: HTML থেকে og:image ফলব্যাক
 	try {
 		const res = await axios.get(`https://www.instagram.com/${encodeURIComponent(username)}/`, {
 			headers: {
@@ -229,7 +216,6 @@ async function fetchInstagramMedia(url) {
 	const results = [];
 	const normalizedUrl = url.split("?")[0].replace(/\/?$/, "/");
 
-	// মেথড ১: Instagram JSON এন্ডপয়েন্ট (?__a=1&__d=dis)
 	try {
 		const res = await axios.get(`${normalizedUrl}?__a=1&__d=dis`, {
 			headers: {
@@ -245,11 +231,8 @@ async function fetchInstagramMedia(url) {
 		if (item) {
 			if (Array.isArray(item.carousel_media) && item.carousel_media.length) {
 				for (const m of item.carousel_media) {
-					if (m.video_versions?.[0]?.url) {
-						results.push({ type: "video", url: m.video_versions[0].url });
-					} else if (m.image_versions2?.candidates?.[0]?.url) {
-						results.push({ type: "image", url: m.image_versions2.candidates[0].url });
-					}
+					if (m.video_versions?.[0]?.url) results.push({ type: "video", url: m.video_versions[0].url });
+					else if (m.image_versions2?.candidates?.[0]?.url) results.push({ type: "image", url: m.image_versions2.candidates[0].url });
 				}
 			} else if (item.video_versions?.[0]?.url) {
 				results.push({ type: "video", url: item.video_versions[0].url });
@@ -263,11 +246,8 @@ async function fetchInstagramMedia(url) {
 			if (shortcodeMedia.edge_sidecar_to_children?.edges?.length) {
 				for (const edge of shortcodeMedia.edge_sidecar_to_children.edges) {
 					const node = edge?.node;
-					if (node?.is_video && node.video_url) {
-						results.push({ type: "video", url: node.video_url });
-					} else if (node?.display_url) {
-						results.push({ type: "image", url: node.display_url });
-					}
+					if (node?.is_video && node.video_url) results.push({ type: "video", url: node.video_url });
+					else if (node?.display_url) results.push({ type: "image", url: node.display_url });
 				}
 			} else if (shortcodeMedia.is_video && shortcodeMedia.video_url) {
 				results.push({ type: "video", url: shortcodeMedia.video_url });
@@ -279,7 +259,6 @@ async function fetchInstagramMedia(url) {
 
 	if (results.length) return results;
 
-	// মেথড ২: Embed পেজ স্ক্র্যাপ ফলব্যাক
 	try {
 		const match = normalizedUrl.match(/instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)/i);
 		if (match?.[1]) {
@@ -291,13 +270,11 @@ async function fetchInstagramMedia(url) {
 				timeout: 15000
 			});
 			const html = String(res?.data || "");
-
 			const videoMatch = html.match(/"video_url"\s*:\s*"([^"]+)"/i);
 			if (videoMatch?.[1]) {
 				results.push({ type: "video", url: unescapeJsString(videoMatch[1]) });
 				return results;
 			}
-
 			const imgMatch = html.match(/class="EmbeddedMediaImage"[^>]+src="([^"]+)"/i);
 			if (imgMatch?.[1]) {
 				results.push({ type: "image", url: decodeHtmlEntities(imgMatch[1]) });
@@ -306,7 +283,6 @@ async function fetchInstagramMedia(url) {
 		}
 	} catch (_) {}
 
-	// মেথড ৩: HTML og:video / og:image ফলব্যাক
 	try {
 		const res = await axios.get(normalizedUrl, {
 			headers: {
@@ -317,11 +293,8 @@ async function fetchInstagramMedia(url) {
 		const html = String(res?.data || "");
 		const ogVideo = matchMeta(html, "og:video");
 		const ogImage = matchMeta(html, "og:image");
-		if (ogVideo) {
-			results.push({ type: "video", url: decodeHtmlEntities(ogVideo) });
-		} else if (ogImage) {
-			results.push({ type: "image", url: decodeHtmlEntities(ogImage) });
-		}
+		if (ogVideo) results.push({ type: "video", url: decodeHtmlEntities(ogVideo) });
+		else if (ogImage) results.push({ type: "image", url: decodeHtmlEntities(ogImage) });
 	} catch (_) {}
 
 	return results;
