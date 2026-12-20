@@ -6,7 +6,7 @@ module.exports = {
     aliases: ["addm", "setmoney"],
     version: "1.0.5",
     role: 2, // Role 2 ensures only Admins/Moderators can use this
-    author: "AkHi",
+    author: "Nawab",
     description: "Add balance to a user's account",
     category: "admin",
     usages: "[reply/mention/id] [amount]",
