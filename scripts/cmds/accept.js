@@ -1,10 +1,8 @@
-const moment = require("moment-timezone");
-
 module.exports = {
   config: {
     name: "accept",
     aliases: ["acp", "confirm"],
-    version: "2.5.0",
+    version: "2.5.1",
     author: "Nawab",
     countDown: 10,
     role: 2,
@@ -15,79 +13,115 @@ module.exports = {
   },
 
   onStart: async function ({ event, api, commandName }) {
+    const { threadID, messageID, senderID } = event;
+    const uid = String(api.getCurrentUserID());
+
     try {
       const form = {
-        av: api.getCurrentUserID(),
+        av: uid,
         fb_api_req_friendly_name: "FriendingCometFriendRequestsRootQueryRelayPreloader",
         fb_api_caller_class: "RelayModern",
         doc_id: "4499164963466303",
         variables: JSON.stringify({ input: { scale: 3 } })
       };
 
-      const res = await api.httpPost("https://www.facebook.com/api/graphql/", form);
-      const data = JSON.parse(res);
+      const rawRes = await fetchGraphQL(api, form);
+      const data = typeof rawRes === "string" ? JSON.parse(rawRes) : rawRes;
+
+      if (Array.isArray(data?.errors) && data.errors.length > 0) {
+        const errMsg = data.errors[0]?.message || "GraphQL rejected request";
+        console.error("Accept GraphQL errors:", JSON.stringify(data.errors));
+        return api.sendMessage(`❌ FB GraphQL Error: ${errMsg}`, threadID, messageID);
+      }
+
       const listRequest = data?.data?.viewer?.friending_possibilities?.edges || [];
 
       if (listRequest.length === 0) {
-        return api.sendMessage("✅ No pending friend requests found.", event.threadID, event.messageID);
+        return api.sendMessage("✅ No pending friend requests found.", threadID, messageID);
       }
 
       let msg = "📩 𝐏𝐞𝐧𝐝𝐢𝐧𝐠 𝐅𝐫𝐢𝐞𝐧𝐝 𝐑𝐞𝐪𝐮𝐞𝐬𝐭𝐬:\n━━━━━━━━━━━━━━━━━━\n";
       listRequest.forEach((user, index) => {
-        msg += `\n${index + 1}. 𝐍𝐚𝐦𝐞: ${user.node.name}\n𝐈𝐃: ${user.node.id}\n`;
+        const node = user?.node || {};
+        msg += `\n${index + 1}. 𝐍𝐚𝐦𝐞: ${node.name || "Unknown"}\n𝐈𝐃: ${node.id || "N/A"}\n`;
       });
 
       api.sendMessage(
         `${msg}\n━━━━━━━━━━━━━━━━━━\nReply with:\n➤ add <number | all>\n➤ del <number | all>`,
-        event.threadID,
+        threadID,
         (err, info) => {
+          if (err || !info?.messageID) {
+            console.error("Accept sendMessage error:", err);
+            return;
+          }
           global.GoatBot.onReply.set(info.messageID, {
             commandName,
             messageID: info.messageID,
             listRequest,
-            author: event.senderID
+            author: senderID
           });
-        },
-        event.messageID
+        }
       );
     } catch (err) {
-      api.sendMessage("❌ Error fetching requests. API connection failed.", event.threadID);
+      console.error("Accept onStart error:", err);
+      return api.sendMessage(
+        `❌ Error fetching requests: ${err?.message || "API connection failed."}`,
+        threadID,
+        messageID
+      );
     }
   },
 
   onReply: async function ({ event, api, Reply }) {
     const { author, listRequest, messageID } = Reply;
-    if (event.senderID !== author) return;
+    if (String(event.senderID) !== String(author)) return;
 
-    const args = event.body.toLowerCase().split(" ");
+    const args = (event.body || "").trim().toLowerCase().split(/\s+/);
     const action = args[0];
     const target = args[1];
 
-    if (!["add", "del"].includes(action)) return;
+    if (!["add", "del"].includes(action) || !target) return;
 
-    let targets = target === "all" ? listRequest.map((_, i) => i + 1) : args.slice(1).map(Number);
-    const success = [], failed = [];
+    const targets = target === "all"
+      ? listRequest.map((_, i) => i + 1)
+      : args.slice(1).map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= listRequest.length);
 
-    api.unsendMessage(messageID);
-    const processingMsg = await api.sendMessage(`⏳ Processing ${targets.length} request(s)...`, event.threadID);
+    if (targets.length === 0) {
+      return api.sendMessage("❌ Invalid request number.", event.threadID, event.messageID);
+    }
+
+    const uid = String(api.getCurrentUserID());
+    const success = [];
+    const failed = [];
+
+    if (typeof api.unsendMessage === "function") {
+      api.unsendMessage(messageID, () => {});
+    }
+
+    const processingMsg = await new Promise((resolve) => {
+      api.sendMessage(`⏳ Processing ${targets.length} request(s)...`, event.threadID, (err, info) => {
+        resolve(err ? null : info);
+      });
+    });
 
     for (const index of targets) {
       const user = listRequest[index - 1];
-      if (!user) continue;
+      const requesterId = user?.node?.id;
+      const requesterName = user?.node?.name || requesterId || "Unknown";
+      if (!requesterId) continue;
 
-      // New Variables structure to match FB's latest update
       const variables = {
         input: {
           source: "friends_tab",
-          actor_id: api.getCurrentUserID(),
-          friend_requester_id: user.node.id,
-          client_mutation_id: Math.round(Math.random() * 100).toString()
+          actor_id: uid,
+          friend_requester_id: String(requesterId),
+          client_mutation_id: Math.floor(Math.random() * 100000).toString()
         },
         scale: 3
       };
 
       const form = {
-        av: api.getCurrentUserID(),
+        av: uid,
         fb_api_caller_class: "RelayModern",
         variables: JSON.stringify(variables)
       };
@@ -101,22 +135,24 @@ module.exports = {
       }
 
       try {
-        const res = await api.httpPost("https://www.facebook.com/api/graphql/", form);
-        // Checking if response contains data instead of errors
-        if (res.includes('"friendship_status":"ARE_FRIENDS"') || res.includes('"friendship_status":"CAN_REQUEST"')) {
-          success.push(user.node.name);
+        const rawRes = await fetchGraphQL(api, form);
+        const resText = typeof rawRes === "string" ? rawRes : JSON.stringify(rawRes);
+        if (resText.includes('"friendship_status":"ARE_FRIENDS"') || resText.includes('"friendship_status":"CAN_REQUEST"')) {
+          success.push(requesterName);
         } else {
-          failed.push(user.node.name);
+          failed.push(requesterName);
         }
       } catch (e) {
-        failed.push(user.node.name);
+        failed.push(requesterName);
       }
-      
-      // ছোট বিরতি (ফেসবুক স্প্যাম গার্ড এড়াতে)
+
       await new Promise(resolve => setTimeout(resolve, 1500));
     }
 
-    api.unsendMessage(processingMsg.messageID);
+    if (processingMsg?.messageID && typeof api.unsendMessage === "function") {
+      api.unsendMessage(processingMsg.messageID, () => {});
+    }
+
     api.sendMessage(
       `✅ 𝐂𝐨𝐦𝐩𝐥𝐞𝐭𝐞𝐝!\n━━━━━━━━━━━━━━━━━━\n✨ 𝐀𝐜𝐜𝐞𝐩𝐭𝐞𝐝: ${success.length}\n❌ 𝐅𝐚𝐢𝐥𝐞𝐝: ${failed.length}\n━━━━━━━━━━━━━━━━━━\n${success.length > 0 ? "Users: " + success.join(", ") : ""}`,
       event.threadID,
@@ -125,3 +161,20 @@ module.exports = {
     global.GoatBot.onReply.delete(messageID);
   }
 };
+
+async function fetchGraphQL(api, form) {
+  const url = "https://www.facebook.com/api/graphql/";
+  if (typeof api.httpPost === "function") {
+    const maybePromise = api.httpPost(url, form);
+    if (maybePromise && typeof maybePromise.then === "function") {
+      return await maybePromise;
+    }
+    return await new Promise((resolve, reject) => {
+      api.httpPost(url, form, (err, res) => {
+        if (err) return reject(err);
+        resolve(res);
+      });
+    });
+  }
+  throw new Error("api.httpPost is not available on this FCA build");
+}
