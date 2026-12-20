@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "logsbot",
 		isBot: true,
-		version: "1.4.1",
+		version: "1.4.3",
 		author: "Nawab",
 		envConfig: {
 			allow: true
@@ -21,7 +21,7 @@ module.exports = {
 		}
 	},
 
-	onStart: async ({ usersData, threadsData, event, api, getLang, message }) => {
+	onStart: async ({ usersData, threadsData, event, api, getLang }) => {
 		const botID = String(api.getCurrentUserID());
 		const logMessageType = event?.logMessageType;
 		const addedParticipants = event?.logMessageData?.addedParticipants || [];
@@ -76,28 +76,35 @@ module.exports = {
 		const time = getTime("DD/MM/YYYY HH:mm:ss");
 		msg += getLang("footer", author, threadName, threadID, time);
 
-		const logGroupID = String(
-			global.GoatBot?.config?.logsBot?.groupID ||
-			global.GoatBot?.config?.logGroupID ||
+		const cfg = global.GoatBot?.config || {};
+		const rawTargets = [
+			...(Array.isArray(cfg.logThreadID) ? cfg.logThreadID : []),
+			cfg.logGroupID,
+			cfg.logsBot?.groupID,
 			"1843831303531880"
-		);
+		]
+			.map(id => String(id || "").trim())
+			.filter(Boolean);
 
-		try {
-			if (message && typeof message.send === "function") {
-				const info = await message.send(msg, logGroupID);
-				console.log("Logsbot Sent:", info?.messageID || "OK");
-				return;
-			}
+		const logTargets = [...new Set(rawTargets)];
 
-			await new Promise((resolve, reject) => {
-				api.sendMessage(msg, logGroupID, (err, info) => {
-					if (err) return reject(err);
-					resolve(info);
+		for (const targetID of logTargets) {
+			try {
+				await new Promise((resolve, reject) => {
+					api.sendMessage(msg, targetID, (err, info) => {
+						if (err) return reject(err);
+						resolve(info);
+					});
 				});
-			});
-			console.log("Logsbot Sent: OK");
-		} catch (err) {
-			console.error("Logsbot Error:", err?.message || JSON.stringify(err));
+				console.log("Logsbot Sent to:", targetID);
+			} catch (err) {
+				const details =
+					err?.errorDescription ||
+					err?.message ||
+					err?.error ||
+					JSON.stringify(err, Object.getOwnPropertyNames(err || {}));
+				console.error(`Logsbot Error (${targetID}):`, details);
+			}
 		}
 	}
 };
