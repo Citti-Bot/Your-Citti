@@ -4,7 +4,7 @@ module.exports = {
 	config: {
 		name: "logsbot",
 		isBot: true,
-		version: "1.4",
+		version: "1.4.1",
 		author: "Nawab",
 		envConfig: {
 			allow: true
@@ -21,7 +21,7 @@ module.exports = {
 		}
 	},
 
-	onStart: async ({ usersData, threadsData, event, api, getLang }) => {
+	onStart: async ({ usersData, threadsData, event, api, getLang, message }) => {
 		const botID = String(api.getCurrentUserID());
 		const logMessageType = event?.logMessageType;
 		const addedParticipants = event?.logMessageData?.addedParticipants || [];
@@ -82,11 +82,22 @@ module.exports = {
 			"1843831303531880"
 		);
 
-		api.sendMessage(msg, logGroupID, (err, info) => {
-			if (err)
-				console.error("Logsbot Error:", JSON.stringify(err));
-			else
+		try {
+			if (message && typeof message.send === "function") {
+				const info = await message.send(msg, logGroupID);
 				console.log("Logsbot Sent:", info?.messageID || "OK");
-		});
+				return;
+			}
+
+			await new Promise((resolve, reject) => {
+				api.sendMessage(msg, logGroupID, (err, info) => {
+					if (err) return reject(err);
+					resolve(info);
+				});
+			});
+			console.log("Logsbot Sent: OK");
+		} catch (err) {
+			console.error("Logsbot Error:", err?.message || JSON.stringify(err));
+		}
 	}
 };
