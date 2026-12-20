@@ -4,7 +4,7 @@ module.exports = {
   config: {
     name: "spy",
     aliases: ["whoishe", "whoisshe", "whoami"],
-    version: "3.0.0",
+    version: "3.1.0",
     role: 2,
     author: "Nawab",
     Description: "Combined stats with Nawab API",
@@ -23,46 +23,77 @@ module.exports = {
 
     uid = String(uid);
 
-    // --- আপনার API URL ---
     const nawabApiUrl = `https://nawab-api-wygb.onrender.com/api/bby`;
 
     try {
-      const [userInfo, userData, allUser] = await Promise.all([
-        api.getUserInfo(uid).catch(() => ({ [uid]: {} })),
+      const [userInfo, userData, allUser, threadInfo] = await Promise.all([
+        api.getUserInfo(uid).catch(() => ({})),
         usersData.get(uid).catch(() => ({})),
-        usersData.getAll().catch(() => [])
+        usersData.getAll().catch(() => []),
+        event.isGroup && typeof api.getThreadInfo === "function"
+          ? api.getThreadInfo(threadID).catch(() => null)
+          : Promise.resolve(null),
       ]);
 
       const user = (userInfo && userInfo[uid]) || {};
       const uData = userData || {};
-      const displayName = user.name || uData.name || "Unknown";
 
-      // জেন্ডার ডিটেকশন ফিক্স
+      // গ্রুপের userInfo ও nicknames থেকে ফলব্যাক সংগ্রহ
+      const threadUserInfo = Array.isArray(threadInfo?.userInfo)
+        ? threadInfo.userInfo.find((u) => String(u?.id) === uid)
+        : null;
+      const threadNickname =
+        threadInfo?.nicknames?.[uid] ||
+        threadUserInfo?.alternateName ||
+        user.alternateName ||
+        "";
+
+      // নামের ফলব্যাক চেইন
+      const displayName =
+        user.name ||
+        threadUserInfo?.name ||
+        uData.name ||
+        threadNickname ||
+        "Unknown";
+
+      // জেন্ডার ফলব্যাক চেইন
+      const rawGender = user.gender ?? threadUserInfo?.gender ?? uData.gender;
       let genderText = "UNKNOWN";
-      if (user.gender === 1 || user.gender === "female") genderText = "FEMALE";
-      else if (user.gender === 2 || user.gender === "male") genderText = "MALE";
+      if (rawGender === 1 || rawGender === "FEMALE" || String(rawGender).toLowerCase() === "female") {
+        genderText = "FEMALE";
+      } else if (rawGender === 2 || rawGender === "MALE" || String(rawGender).toLowerCase() === "male") {
+        genderText = "MALE";
+      }
 
-      // --- ১. আপনার API থেকে টিচ ডেটা সংগ্রহ ---
+      // --- ১. Nawab API থেকে টিচ ডেটা সংগ্রহ (UID + Name ফলব্যাক) ---
       let totalTeachs = 0;
       let userTeachs = 0;
 
       try {
         const [totalRes, listRes] = await Promise.all([
           axios.get(`${nawabApiUrl}/total`, { timeout: 8000 }),
-          axios.get(`${nawabApiUrl}/list`, { timeout: 8000 })
+          axios.get(`${nawabApiUrl}/list`, { timeout: 8000 }),
         ]);
 
-        totalTeachs = totalRes?.data?.total_commands || 0;
+        totalTeachs = Number(totalRes?.data?.total_commands) || 0;
         const teachers = Array.isArray(listRes?.data?.teachers) ? listRes.data.teachers : [];
 
-        if (displayName !== "Unknown") {
-          const teacherStats = teachers.find(
-            (t) => typeof t?.teacher_name === "string" && t.teacher_name.toLowerCase() === displayName.toLowerCase()
-          );
-          userTeachs = teacherStats ? (teacherStats.teach_count || 0) : 0;
-        }
+        const teacherStats =
+          teachers.find((t) => {
+            const tid = t?.uid ?? t?.user_id ?? t?.teacher_id ?? t?.id;
+            return tid !== undefined && String(tid) === uid;
+          }) ||
+          (displayName !== "Unknown"
+            ? teachers.find(
+                (t) =>
+                  typeof t?.teacher_name === "string" &&
+                  t.teacher_name.trim().toLowerCase() === displayName.trim().toLowerCase()
+              )
+            : null);
+
+        userTeachs = teacherStats ? Number(teacherStats.teach_count) || 0 : 0;
       } catch (e) {
-        console.log("Nawab API Fetch Failed: " + (e?.message || e));
+        console.log("Nawab API Fetch Failed:", e?.message || e);
       }
 
       // র‍্যাঙ্ক ক্যালকুলেশন
@@ -75,7 +106,7 @@ module.exports = {
       const infoText = `╭───[ 𝗨𝗦𝗘𝗥 𝗜𝗡𝗙𝗢 ]
 ├‣ 𝙽𝙰𝙼𝙴: ${displayName}
 ├‣ 𝙶𝙴𝙽𝙳𝙴𝚁: ${genderText}
-├‣ 𝙽𝙸𝙲𝙺𝙽𝙰𝙼𝙴: ${(user.alternateName || "NONE").toUpperCase()}
+├‣ 𝙽𝙸𝙲𝙺𝙽𝙰𝙼𝙴: ${(threadNickname || "NONE").toUpperCase()}
 ├‣ 𝚁𝙰𝙽𝙺: ${rank === "N/A" ? "N/A" : `#${rank}/${userList.length}`}
 ├‣ 𝚅𝙸𝙿 𝚄𝚂𝙴𝚁: ${uData.isVip ? "𝚈𝙴𝚂✅" : "𝙽𝙾❎"}
 ├‣ 𝚃𝙴𝙰𝙲𝙷: ${userTeachs} / ${totalTeachs}
@@ -104,7 +135,7 @@ module.exports = {
     } catch (err) {
       return api.sendMessage(`❌ Error: ${err?.message || err}`, threadID, messageID);
     }
-  }
+  },
 };
 
 function formatMoney(n) {
