@@ -15,7 +15,21 @@ const path = defaultRequire("path");
 const readline = defaultRequire("readline");
 const fs = defaultRequire("fs-extra");
 const toptp = defaultRequire("totp-generator");
-const login = defaultRequire("ws3-fca");
+const rawLogin = defaultRequire("ws3-fca");
+const login =
+        typeof rawLogin === "function"
+                ? rawLogin
+                : typeof rawLogin?.login === "function"
+                        ? rawLogin.login
+                        : typeof rawLogin?.default === "function"
+                                ? rawLogin.default
+                                : null;
+
+if (!login) {
+        console.error("ws3-fca export keys:", Object.keys(rawLogin || {}));
+        throw new Error("ws3-fca did not export a callable login function");
+}
+
 const qr = new (defaultRequire("qrcode-reader"));
 const Canvas = defaultRequire("canvas");
 const https = defaultRequire("https");
