@@ -7,7 +7,7 @@ module.exports = {
     name: "addtoc",
     version: "1.1.0",
     role: 2,
-    author: "AkHi",
+    author: "Nawab",
     description: "Save files to cache and view the list of cached files.",
     category: "system",
     countDown: 5,
