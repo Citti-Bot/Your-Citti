@@ -4,7 +4,7 @@ module.exports = {
   config: {
     name: "antispam",
     version: "1.0.1",
-    author: "AkHi",
+    author: "Nawab",
     countDown: 5,
     role: 1, // Only admins can configure
     shortDescription: "Protect the group from message spamming.",
