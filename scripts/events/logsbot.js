@@ -5,7 +5,7 @@ module.exports = {
 		name: "logsbot",
 		isBot: true,
 		version: "1.4",
-		author: "AkHi",
+		author: "Nawab",
 		envConfig: {
 			allow: true
 		},
@@ -22,51 +22,71 @@ module.exports = {
 	},
 
 	onStart: async ({ usersData, threadsData, event, api, getLang }) => {
-		if (
-			(event.logMessageType == "log:subscribe" && event.logMessageData.addedParticipants.some(item => item.userFbId == api.getCurrentUserID()))
-			|| (event.logMessageType == "log:unsubscribe" && event.logMessageData.leftParticipantFbId == api.getCurrentUserID())
-		) {
-			let msg = getLang("title");
-			const { author, threadID } = event;
-			
-			if (author == api.getCurrentUserID())
-				return;
+		const botID = String(api.getCurrentUserID());
+		const logMessageType = event?.logMessageType;
+		const addedParticipants = event?.logMessageData?.addedParticipants || [];
+		const leftParticipantFbId = event?.logMessageData?.leftParticipantFbId;
 
-			let threadName;
+		const isAdded =
+			logMessageType == "log:subscribe" &&
+			addedParticipants.some(item => String(item.userFbId) == botID);
 
-			if (event.logMessageType == "log:subscribe") {
-				if (!event.logMessageData.addedParticipants.some(item => item.userFbId == api.getCurrentUserID()))
-					return;
-				
-				try {
-					const threadInfo = await api.getThreadInfo(threadID);
-					threadName = threadInfo.threadName || "Unknown Group";
-				} catch (e) {
-					threadName = "Unknown Group";
-				}
-				
-				const authorName = await usersData.getName(author);
-				msg += getLang("added", authorName);
-			}
-			else if (event.logMessageType == "log:unsubscribe") {
-				if (event.logMessageData.leftParticipantFbId != api.getCurrentUserID())
-					return;
-				
-				const authorName = await usersData.getName(author);
-				const threadData = await threadsData.get(threadID);
-				threadName = threadData ? threadData.threadName : "Unknown Group";
-				msg += getLang("kicked", authorName);
-			}
+		const isKicked =
+			logMessageType == "log:unsubscribe" &&
+			String(leftParticipantFbId) == botID;
 
-			const time = getTime("DD/MM/YYYY HH:mm:ss");
-			msg += getLang("footer", author, threadName, threadID, time);
+		if (!isAdded && !isKicked)
+			return;
 
-			// আপনার দেওয়া নির্দিষ্ট গ্রুপ আইডি
-			const logGroupID = "1843831303531880";
-			
-			api.sendMessage(msg, logGroupID, (err) => {
-				if (err) console.error("Logsbot Error: " + err);
-			});
+		const author = String(event.author || "");
+		const threadID = String(event.threadID || "");
+
+		if (!author || author == botID)
+			return;
+
+		let msg = getLang("title");
+		let threadName = "Unknown Group";
+		let authorName = "Unknown User";
+
+		try {
+			authorName = (await usersData.getName(author)) || "Unknown User";
+		} catch (e) {
+			authorName = "Unknown User";
 		}
+
+		if (isAdded) {
+			try {
+				const threadInfo = await api.getThreadInfo(threadID);
+				threadName = threadInfo?.threadName || "Unknown Group";
+			} catch (e) {
+				threadName = "Unknown Group";
+			}
+			msg += getLang("added", authorName);
+		}
+		else if (isKicked) {
+			try {
+				const threadData = await threadsData.get(threadID);
+				threadName = threadData?.threadName || "Unknown Group";
+			} catch (e) {
+				threadName = "Unknown Group";
+			}
+			msg += getLang("kicked", authorName);
+		}
+
+		const time = getTime("DD/MM/YYYY HH:mm:ss");
+		msg += getLang("footer", author, threadName, threadID, time);
+
+		const logGroupID = String(
+			global.GoatBot?.config?.logsBot?.groupID ||
+			global.GoatBot?.config?.logGroupID ||
+			"1843831303531880"
+		);
+
+		api.sendMessage(msg, logGroupID, (err, info) => {
+			if (err)
+				console.error("Logsbot Error:", JSON.stringify(err));
+			else
+				console.log("Logsbot Sent:", info?.messageID || "OK");
+		});
 	}
 };
