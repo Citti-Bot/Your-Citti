@@ -1,5 +1,5 @@
 const axios = require('axios');
-const baseApiUrl = "https://nawab-api-gcbd.onrender.com/api/bby";
+const baseApiUrl = "https://nawab-api-wygb.onrender.com/api/bby";
 
 // অনুমোদিত গ্রুপ আইডির তালিকা
 const allowedThreads = ["1128938025925990", "25416434654648555"];
