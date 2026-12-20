@@ -5,7 +5,7 @@ module.exports = {
     name: "clock",
     aliases: ["datetime", "time"],
     version: "14.5",
-    author: "AkHi",
+    author: "Nawab",
     category: "utility",
     role: 0,
     guide:           
@@ -146,7 +146,7 @@ module.exports = {
         ` ➤ 𝐃𝐚𝐭𝐞: ${engDate}\n` +
         ` ➤ বাংলা: ${bngDateFinal}\n` +
         ` ➤ হিজরী: ${hijriDateFinal}\n\n` +
-        `»——— NAWAB & AKHI ———«`;
+        `»———————— NAWAB ————————«`;
 
       return message.reply(premiumReply);
 
