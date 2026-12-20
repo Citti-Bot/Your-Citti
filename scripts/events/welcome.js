@@ -1,4 +1,4 @@
-const { getTime, drive } = global.utils;
+const { getTime } = global.utils;
 if (!global.temp.welcomeEvent)
 	global.temp.welcomeEvent = {};
 
@@ -87,11 +87,11 @@ module.exports = {
 				global.temp.welcomeEvent[threadID].joinTimeout = setTimeout(async function () {
 					try {
 						const threadData = await threadsData.get(threadID);
-						if (threadData.settings.sendWelcomeMessage == false)
+						if (threadData?.settings?.sendWelcomeMessage == false)
 							return;
 						const addedList = global.temp.welcomeEvent[threadID]?.dataAddedParticipants || [];
-						const dataBanned = threadData.data.banned_ban || [];
-						const threadName = threadData.threadName;
+						const dataBanned = threadData?.data?.banned_ban || [];
+						const threadName = threadData?.threadName || "Group";
 						const userName = [],
 							mentions = [];
 						let multiple = false;
@@ -110,10 +110,9 @@ module.exports = {
 						}
 						if (userName.length == 0) return;
 
-						let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData.data;
-						const form = {
-							mentions: welcomeMessage.match(/\{userNameTag\}/g) ? mentions : null
-						};
+						let { welcomeMessage = getLang("defaultWelcomeMessage") } = threadData?.data || {};
+						const hasUserNameTag = /\{userNameTag\}/g.test(welcomeMessage);
+
 						welcomeMessage = welcomeMessage
 							.replace(/\{userName\}|\{userNameTag\}/g, userName.join(", "))
 							.replace(/\{boxName\}|\{threadName\}/g, threadName)
@@ -132,18 +131,13 @@ module.exports = {
 											: getLang("session4")
 							);
 
-						form.body = welcomeMessage;
-
-						if (threadData.data.welcomeAttachment) {
-							const files = threadData.data.welcomeAttachment;
-							const attachments = files.reduce((acc, file) => {
-								acc.push(drive.getFile(file, "stream"));
-								return acc;
-							}, []);
-							form.attachment = (await Promise.allSettled(attachments))
-								.filter(({ status }) => status == "fulfilled")
-								.map(({ value }) => value);
+						const form = {
+							body: welcomeMessage
+						};
+						if (hasUserNameTag && mentions.length > 0) {
+							form.mentions = mentions;
 						}
+
 						await message.send(form);
 					} catch (err) {
 						console.log("welcome event error:", err?.message || err);
