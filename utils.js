@@ -325,36 +325,78 @@ function jsonStringifyColor(obj, filter, indent, level) {
 
 
 function message(api, event) {
+        const allowedProps = {
+                attachment: true,
+                url: true,
+                sticker: true,
+                emoji: true,
+                emojiSize: true,
+                body: true,
+                mentions: true,
+                location: true
+        };
+
+        function normalizeForm(form) {
+                if (typeof form === "string")
+                        return form;
+                if (!form || typeof form !== "object")
+                        return form;
+                const clean = {};
+                for (const key of Object.keys(form)) {
+                        if (allowedProps[key] && form[key] !== undefined)
+                                clean[key] = form[key];
+                }
+                return clean;
+        }
+
+        function invokeCallback(callback, err, info) {
+                if (typeof callback === "function") {
+                        try {
+                                callback(err, info);
+                        }
+                        catch (_) {}
+                }
+        }
+
         async function sendMessageError(err) {
                 if (typeof err === "object" && !err.stack)
                         err = utils.removeHomeDir(JSON.stringify(err, null, 2));
                 else
                         err = utils.removeHomeDir(`${err.name || err.error}: ${err.message}`);
-                return await api.sendMessage(utils.getText("utils", "errorOccurred", err), event.threadID, event.messageID);
+                const replyID = typeof event.messageID === "string" ? event.messageID : undefined;
+                return await api.sendMessage(utils.getText("utils", "errorOccurred", err), event.threadID, replyID);
         }
+
         return {
                 send: async (form, callback) => {
                         try {
                                 global.statusAccountBot = 'good';
-                                return await api.sendMessage(form, event.threadID, callback);
+                                const info = await api.sendMessage(normalizeForm(form), event.threadID);
+                                invokeCallback(callback, null, info);
+                                return info;
                         }
                         catch (err) {
                                 if (JSON.stringify(err).includes('spam')) {
                                         setErrorUptime();
-                                        throw err;
                                 }
+                                invokeCallback(callback, err);
+                                throw err;
                         }
                 },
                 reply: async (form, callback) => {
                         try {
                                 global.statusAccountBot = 'good';
-                                return await api.sendMessage(form, event.threadID, callback, event.messageID);
+                                const replyID = typeof event.messageID === "string" ? event.messageID : undefined;
+                                const info = await api.sendMessage(normalizeForm(form), event.threadID, replyID);
+                                invokeCallback(callback, null, info);
+                                return info;
                         }
                         catch (err) {
                                 if (JSON.stringify(err).includes('spam')) {
                                         setErrorUptime();
-                                        throw err;
                                 }
+                                invokeCallback(callback, err);
+                                throw err;
                         }
                 },
                 unsend: async (messageID, callback) => await api.unsendMessage(messageID, callback),
@@ -375,6 +417,7 @@ function message(api, event) {
                 error: async (err) => await sendMessageError(err)
         };
 }
+
 
 function randomString(max, onlyOnce = false, possible) {
         if (!max || isNaN(max))
