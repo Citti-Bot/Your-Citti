@@ -5,7 +5,7 @@ module.exports = {
     name: "help",
     aliases: ["menu", "commands", "all"],
     version: "5.2",
-    author: "AkHi",
+    author: "Nawab",
     shortDescription: "Show categorized commands",
     longDescription: "Displays a clean and premium-styled categorized list of commands with pagination.",
     category: "system",
