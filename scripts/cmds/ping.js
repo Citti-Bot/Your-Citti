@@ -4,7 +4,7 @@ module.exports = {
   config: {
     name: "ping",
     version: "2.6.0",
-    author: "Nawab & AkHi",
+    author: "Nawab",
     countDown: 5,
     role: 0,
     description: "Check bot's speed and real system status.",
@@ -44,7 +44,6 @@ module.exports = {
 ╭━━━〔 𝗗𝗘𝗩𝗘𝗟𝗢𝗣𝗘𝗥 〕━━━🌟
 ┃
 ┃ 🙎🏻 SHAHRYAR SABU
-┃ 🙎🏻‍♀️ LUBNA JANNAT
 ┃
 ╰━━━━━━━━━━━━━━━━━━━╯`;
 
