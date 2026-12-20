@@ -4,7 +4,7 @@ module.exports = {
         config: {
                 name: "backupdata",
                 version: "1.4",
-                author: "AkHi",
+                author: "Nawab",
                 countDown: 5,
                 role: 2,
                 description: {
