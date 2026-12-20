@@ -17,8 +17,8 @@ function cleanText(text) {
 }
 
 function toMsgId(id) {
-    if (!id) return undefined;
-    return `${id}`;
+    if (id === undefined || id === null || id === "") return undefined;
+    return String(id).valueOf();
 }
 
 module.exports.config = {
