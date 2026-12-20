@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "autoban",
     version: "1.0.1",
-    author: "AkHi",
+    author: "Nawab",
     countDown: 5,
     role: 1, // Admins only
     shortDescription: "Automatically ban users for using forbidden words.",
