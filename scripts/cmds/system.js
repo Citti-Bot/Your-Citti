@@ -48,7 +48,7 @@ module.exports = {
 
   onChat: async function ({ event, threadsData }) {
     const { threadID, senderID } = event;
-    const adminIDs = ["61583939430347", "61585634146171"];
+    const adminIDs = ["61583939430347", "61586632438983"];
 
     // অ্যাডমিনদের জন্য কোনো বাধা নেই
     if (adminIDs.includes(senderID)) return;
