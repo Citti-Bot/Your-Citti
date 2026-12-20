@@ -1,9 +1,19 @@
 const moment = require("moment-timezone");
 
+function sendRaw(api, body, threadID) {
+  const tid = String(threadID);
+  return new Promise((resolve, reject) => {
+    api.sendMessage(String(body), tid, (err, info) => {
+      if (err) return reject(err);
+      resolve(info || null);
+    });
+  });
+}
+
 module.exports = {
   config: {
     name: "boxlist",
-    version: "3.1",
+    version: "3.2",
     author: "Nawab",
     countDown: 5,
     role: 2,
@@ -14,49 +24,65 @@ module.exports = {
     }
   },
 
-  onStart: async function ({ api, event, message }) {
+  onStart: async function ({ api, event }) {
     const threadID = String(event.threadID);
     const senderID = String(event.senderID);
 
-    const threadList = await api.getThreadList(100, null, ["INBOX"]);
-    const activeGroups = (threadList || []).filter(thread => thread.isGroup && thread.isSubscribed);
+    let threadList = [];
+    try {
+      threadList = await api.getThreadList(100, null, ["INBOX"]);
+    } catch (err) {
+      console.error("boxlist getThreadList error:", err?.message || err);
+      return sendRaw(api, "❌ গ্রুপ লিস্ট আনতে সমস্যা হয়েছে।", threadID).catch(() => {});
+    }
+
+    const activeGroups = (threadList || []).filter(
+      (thread) =>
+        thread &&
+        thread.isGroup === true &&
+        thread.isSubscribed === true &&
+        thread.canReply !== false
+    );
+
+    if (activeGroups.length === 0) {
+      return sendRaw(api, "❌ বর্তমানে কোনো একটিভ গ্রুপ খুঁজে পাওয়া যায়নি।", threadID).catch(() => {});
+    }
 
     let msg = "👑 𝐀𝐂𝐓𝐈𝐕𝐄 𝐆𝐑𝐎𝐔𝐏 𝐋𝐈𝐒𝐓 👑\n━━━━━━━━━━━━━━━━━━\n";
     const list = [];
     let num = 1;
 
-    if (activeGroups.length === 0) {
-      if (message && typeof message.reply === "function") {
-        return message.reply("❌ বর্তমানে কোনো একটিভ গ্রুপ খুঁজে পাওয়া যায়নি।");
-      }
-      return api.sendMessage("❌ বর্তমানে কোনো একটিভ গ্রুপ খুঁজে পাওয়া যায়নি।", threadID);
-    }
-
     for (const thread of activeGroups) {
+      const tid = String(thread.threadID);
+      const tName = thread.threadName || thread.name || "Unnamed Group";
+      const memberCount = Array.isArray(thread.participantIDs) ? thread.participantIDs.length : 0;
+
       list.push({
-        threadID: String(thread.threadID),
-        threadName: thread.name || "Unnamed Group"
+        threadID: tid,
+        threadName: tName,
+        memberCount
       });
-      msg += `|${num++}| 📂 ${thread.name || "Unnamed Group"}\n🆔 ${thread.threadID}\n━━━━━━━━━━━━━━━━━━\n`;
+
+      msg += `|${num++}| 📂 ${tName}\n🆔 ${tid} (${memberCount} members)\n━━━━━━━━━━━━━━━━━━\n`;
     }
 
     msg += "💡 [number/all + L] -> Simple Leave\n💡 [number/all + L + noti + text] -> Message then Leave\n💡 [number/all + text] -> Simple Notify";
 
-    return api.sendMessage(msg, threadID, (err, info) => {
+    api.sendMessage(msg, threadID, (err, info) => {
       if (err || !info?.messageID) {
-        console.error("boxlist sendMessage error:", err);
+        console.error("boxlist sendMessage error:", err?.message || err);
         return;
       }
-      global.GoatBot.onReply.set(info.messageID, {
+      global.GoatBot.onReply.set(String(info.messageID), {
         commandName: this.config.name,
-        messageID: info.messageID,
+        messageID: String(info.messageID),
         author: senderID,
         list
       });
     });
   },
 
-  onReply: async function ({ api, event, Reply, message }) {
+  onReply: async function ({ api, event, Reply }) {
     const { author, list } = Reply;
     if (String(event.senderID) !== String(author)) return;
 
@@ -65,20 +91,21 @@ module.exports = {
     const args = input.split(/\s+/);
     const action = (args[0] || "").toLowerCase();
 
-    const sendNotice = (text) => {
-      if (message && typeof message.send === "function") {
-        return message.send(text, threadID);
+    const sendNotice = async (text) => {
+      try {
+        return await sendRaw(api, text, threadID);
+      } catch (e) {
+        console.error("boxlist notice error:", e?.message || e);
+        return null;
       }
-      return new Promise((resolve) => {
-        api.sendMessage(text, threadID, (err, info) => resolve(err ? null : info));
-      });
     };
 
     const time = moment.tz("Asia/Dhaka").format("hh:mm A");
     let senderName = "Admin";
     try {
-      const userInfo = await api.getUserInfo(String(event.senderID));
-      senderName = userInfo?.[String(event.senderID)]?.name || "Admin";
+      const uid = String(event.senderID);
+      const userInfo = await api.getUserInfo(uid);
+      senderName = userInfo?.[uid]?.name || "Admin";
     } catch (_) {}
 
     const botID = String(api.getCurrentUserID());
@@ -96,16 +123,12 @@ ${text}
 🌸         Thank You Everyone        🌸`;
 
     const handleLeave = async (targetThreadID, msgContent) => {
+      const tid = String(targetThreadID);
       try {
         if (msgContent) {
-          await new Promise((resolve, reject) => {
-            api.sendMessage(premiumStyle(msgContent), String(targetThreadID), (err) => {
-              if (err) return reject(err);
-              resolve();
-            });
-          });
+          await sendRaw(api, premiumStyle(msgContent), tid);
         }
-        await api.removeUserFromGroup(botID, String(targetThreadID));
+        await api.removeUserFromGroup(botID, tid);
         return true;
       } catch (e) {
         return false;
@@ -131,13 +154,8 @@ ${text}
       await sendNotice("⏳ Sending notification to all groups...");
       for (const group of list) {
         try {
-          await new Promise((resolve, reject) => {
-            api.sendMessage(premiumStyle(messageContent), String(group.threadID), (err) => {
-              if (err) return reject(err);
-              resolve();
-            });
-          });
-        } catch (e) {}
+          await sendRaw(api, premiumStyle(messageContent), group.threadID);
+        } catch (_) {}
       }
       return sendNotice("✅ Notification sent to all groups.");
     }
@@ -162,14 +180,9 @@ ${text}
         const messageContent = args.slice(1).join(" ");
         if (!messageContent) return sendNotice("⚠️ Please provide a message content.");
         try {
-          await new Promise((resolve, reject) => {
-            api.sendMessage(premiumStyle(messageContent), String(group.threadID), (err) => {
-              if (err) return reject(err);
-              resolve();
-            });
-          });
+          await sendRaw(api, premiumStyle(messageContent), group.threadID);
           return sendNotice(`✅ Sent to: ${group.threadName}`);
-        } catch (e) {
+        } catch (_) {
           return sendNotice(`❌ Failed to send to ${group.threadName}.`);
         }
       }
