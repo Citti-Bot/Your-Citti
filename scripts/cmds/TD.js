@@ -38,7 +38,7 @@ module.exports = {
     name: "truthdare",
     aliases: ["td"],
     version: "1.1",
-    author: "AkHi",
+    author: "Nawab",
     shortDescription: "Random Truth or Dare",
     longDescription: "Fetch a random truth or dare question from a dynamic API.",
     category: "fun",
