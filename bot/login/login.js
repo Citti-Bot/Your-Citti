@@ -248,7 +248,7 @@ global.responseUptimeError = responseUptimeError;
 
 global.statusAccountBot = 'good';
 let changeFbStateByCode = false;
-let latestChangeContentAccount = fs.statSync(dirAccount).mtimeMs;
+let latestChangeContentAccount = existsSync(dirAccount) ? fs.statSync(dirAccount).mtimeMs : 0;
 let dashBoardIsRunning = false;
 
 
@@ -706,7 +706,7 @@ async function startBot(loginWithEmail) {
                                 }
                         spin ? spin._stop() : null;
 
-                        // Handle error
+                                                // Handle error
                         if (error) {
                                 log.err("LOGIN FACEBOOK", getText('login', 'loginError'), error);
                                 global.statusAccountBot = 'can\'t login';
@@ -722,9 +722,10 @@ async function startBot(loginWithEmail) {
                                         return;
                                 }
                                 else {
-                                        process.exit();
+                                        return;
                                 }
                         }
+
 
                         global.GoatBot.fcaApi = api;
                         global.GoatBot.botID = api.getCurrentUserID();
