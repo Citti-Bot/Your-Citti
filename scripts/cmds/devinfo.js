@@ -53,11 +53,10 @@ module.exports = {
 ├‣ WA: +8801607-533744
 ├‣ Birthday: 30 May
 ├‣ Nickname: Nawab
-├‣ Status: Married
-├‣ Wife: Lubna Jannat
-├‣ Weeding date: 20 February, 2025
-├‣ Profession: Electrician
-├‣ Lives in: Lalbagh, Dhaka 
+├‣ Status: Single
+├‣ Profession: Business 
+├‣ Business name: Nawab Rent a Car
+├‣ Lives in: Dhaka, Bangladesh 
 ╰‣ From: Bhandaria, Pirojpur, Barishal.`;
 
       return api.sendMessage({
