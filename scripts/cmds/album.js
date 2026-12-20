@@ -10,7 +10,7 @@ module.exports = {
     name: "album",
     version: "0.0.1",
     role: 0,
-    author: "AkHi",
+    author: "Nawab",
     category: "media",
     guide: {
       en: "{p}{n} [page number] (e.g., {p}{n} 2 to view the next page)\n{p}{n} add [category] [URL] - Add a video to a category\n{p}{n} list - View total categories",
