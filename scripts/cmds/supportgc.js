@@ -2,7 +2,7 @@ module.exports = {
   config: {
     name: "supportgc",
     version: "2.1.0",
-    author: "AkHi",
+    author: "Nawab",
     countDown: 5,
     role: 0,
     shortDescription: "Add users to the support group",
@@ -15,8 +15,8 @@ module.exports = {
     const { threadID, messageID, senderID, type, messageReply } = event;
 
     // --- CONFIGURATION ---
-    const SUPPORT_GC_ID = "1128938025925990"; // Replace with your actual Support Group ID
-    const GROUP_NAME = "🩷🌸[ 𝚈𝙾𝚄𝚁 𝙲𝙸𝚃𝚃𝙸 𝙱𝙾𝚃 𝙶𝚁𝙾𝚄𝙿 ]🩷🌸";
+    const SUPPORT_GC_ID = "1843831303531880"; // Replace with your actual Support Group ID
+    const GROUP_NAME = "1💚[ 𝚈𝙾𝚄𝚁 𝙲𝙸𝚃𝚃𝙸 𝙱𝙾𝚃 𝙶𝚁𝙾𝚄𝙿 ]💚";
     const GROUP_LINK = "Link Is Private! To add support group type !supporgc"; // Replace with your actual Group Link
 
     // 1. Get Group Name
