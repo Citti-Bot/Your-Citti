@@ -1,6 +1,6 @@
 const { getTime } = global.utils;
 
-const BOT_NICKNAME = "Bot"; // প্রয়োজনমতো নিজের nickname বদলে নিন
+const BOT_NICKNAME = "💚[Your Citti]💚"; // প্রয়োজনমতো নিজের nickname বদলে নিন
 
 function sendMessageSafe(api, msg, threadID, replyToMessage = null) {
 	const cleanThreadID = String(threadID);
